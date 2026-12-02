@@ -99,7 +99,7 @@ You can also run the steps one at a time:
 | Fit models | `Rscript scripts/03_fit_models.R TX` (or `ALL`) | `loo_compare.csv`, `device_rate_ratios.csv`, `ppc_stats.csv`, `crossing_risk_ranking.csv` | 5 min / 1.5 h |
 | Prior sensitivity | `Rscript scripts/04_prior_sensitivity.R` | `outputs/TX/prior_sensitivity.csv` | ~6 min |
 | Upgrade ranking | `Rscript scripts/05_upgrade_priorities.R TX 50` (or `ALL 200`) | `upgrade_strategies_K*.csv`, `upgrade_top*.csv` | ~2 min |
-| County effects | `Rscript scripts/06_county_effects.R` | `outputs/ALL/county_risk_multipliers.csv` | ~2 min |
+| County effects | `Rscript scripts/06_county_effects.R` | `outputs/ALL/county_risk_multipliers.csv`, `posterior_probabilities.csv` | ~2 min |
 | Texas snapshots | `python scripts/07_build_texas_snapshots.py` | `data/processed/tx_asof_2015.csv`, `tx_asof_2020.csv` | <1 min |
 | Robustness | `Rscript scripts/08_robustness_texas.R` | `outputs/TX/robustness_*.csv` | ~25 min |
 | Figures | `Rscript scripts/09_make_figures.R` | `outputs/report_figs/fig*.png` | ~1 min |
@@ -122,6 +122,7 @@ Figure and table numbers follow the final report. Figures 6 (device-timing examp
 | Figure 5: prior sensitivity | `04_prior_sensitivity.R` | `outputs/TX/prior_sensitivity.csv`, `fig5_priors.png` |
 | Table 4: device timing | `08_robustness_texas.R` | `outputs/TX/robustness_gate_effect.csv` |
 | Figure 7: county risk multipliers | `06_county_effects.R` | `outputs/ALL/county_risk_multipliers.csv`, `fig7_counties.png` |
+| Posterior probabilities (gate ratio < 0.5, Harris > 2, county SD > state SD) | `06_county_effects.R` | `outputs/ALL/posterior_probabilities.csv` |
 | Table 5: Harris County checks | `08_robustness_texas.R` | `outputs/TX/robustness_houston.csv`, `robustness_houston_match_rate.csv` |
 | Upgrade benefit, Figure 8: top-200 probability | `05_upgrade_priorities.R ALL 200`, `09_make_figures.R` | `outputs/ALL/upgrade_strategies_K200.csv`, `upgrade_top200.csv`, `fig8_top200_probability.png` |
 | Figure 10, bootstrap table: Texas temporal validation | `08_robustness_texas.R`, `09_make_figures.R` | `outputs/TX/robustness_holdout_asof2020.csv`, `fig10_validation.png` |

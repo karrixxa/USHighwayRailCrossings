@@ -1,0 +1,7 @@
+"statement","posterior_probability"
+"Gates vs passive rate ratio < 1",1
+"Gates vs passive rate ratio < 0.5",1
+"Flashing lights vs passive rate ratio < 1",1
+"Harris County multiplier > 1",1
+"Harris County multiplier > 2",1
+"Between-county SD > between-state SD",0.98775
