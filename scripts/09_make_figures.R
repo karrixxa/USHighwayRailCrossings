@@ -1,14 +1,19 @@
-# Make the five report figures in one consistent style.
+# Make the report figures in one consistent style. Files are numbered to match
+# the report's figures; Figures 6 and 9 are diagrams drawn directly in LaTeX.
 #
 # Usage (from the repository root, after scripts 03-08):
 #   Rscript scripts/09_make_figures.R
 #
 # Input:  data/processed/crossings.csv and the CSV summaries in outputs/TX and outputs/ALL
-# Output: outputs/report_figs/fig1_exposure.png     crashes by device within exposure groups
-#         outputs/report_figs/fig2_ppc.png          posterior predictive checks
-#         outputs/report_figs/fig3_rate_ratios.png  raw vs. adjusted rate ratios
-#         outputs/report_figs/fig4_priors.png       prior sensitivity
-#         outputs/report_figs/fig5_counties.png     county risk multipliers
+# Output: outputs/report_figs/
+#           fig1_exposure.png            crashes by device within exposure groups
+#           fig2_shrinkage.png           posterior crash estimates vs. observed counts
+#           fig3_ppc.png                 posterior predictive checks
+#           fig4_rate_ratios.png         raw vs. adjusted rate ratios
+#           fig5_priors.png              prior sensitivity
+#           fig7_counties.png            county risk multipliers
+#           fig8_top200_probability.png  top-200 membership probability by rank
+#           fig10_validation.png         out-of-time test of the rankings (Texas)
 
 source("R/utils.R")
 suppressPackageStartupMessages({
@@ -78,7 +83,26 @@ p1 <- ggplot(f1, aes(q, rate, fill = device)) +
   theme_report() + theme(panel.grid.major.x = element_blank())
 save_figure(p1, "fig1_exposure.png")
 
-# ---- Figure 2: posterior predictive checks -----------------------------------
+# ---- Figure 2: posterior crash estimates vs. observed counts -----------------
+ranking <- read_csv(file.path(OUTPUT_DIR, "ALL", "crossing_risk_ranking.csv"), show_col_types = FALSE) |>
+  filter(crashes <= 12)   # 11 crossings with 13-30 crashes are left off for readability
+example <- filter(ranking, crossingid == "755327J")
+p_shrink <- ggplot(ranking, aes(factor(crashes), post_mean_crashes)) +
+  geom_abline(intercept = -1, slope = 1, colour = col_soft, linetype = "dashed") +  # y = x on factor positions
+  geom_boxplot(fill = "#DCE6F2", colour = "#1F5FA8", outlier.size = 0.4, outlier.alpha = 0.3, width = 0.6) +
+  geom_point(data = example, colour = col_hi, size = 3.4) +
+  annotate("segment", x = 12.3, xend = 12.9, y = 2.4, yend = example$post_mean_crashes - 0.3,
+           colour = col_hi, linewidth = 0.6, arrow = arrow(length = unit(0.08, "inches"))) +
+  annotate("text", x = 12.4, y = 1.5, hjust = 1, size = 4.4, colour = col_hi,
+           fontface = "bold", label = sprintf("Crossing %s (Houston):\n12 observed, %.1f estimated",
+                                              example$crossingid, example$post_mean_crashes)) +
+  labs(title = "Estimates are pulled from each crossing's count toward the model's prediction",
+       subtitle = "Posterior mean crashes, 2016-2025, by observed count. Dashed line: estimate = observed.",
+       x = "Observed crashes, 2016-2025", y = "Posterior mean crashes") +
+  theme_report() + theme(panel.grid.major.x = element_blank())
+save_figure(p_shrink, "fig2_shrinkage.png", h = 5)
+
+# ---- Figure 3: posterior predictive checks -----------------------------------
 ppc_file <- file.path(OUTPUT_DIR, "ALL", "ppc_stats.csv")   # written by 03_fit_models.R ALL
 ppc <- read_csv(ppc_file, show_col_types = FALSE) |>
   pivot_longer(c(zero, max), names_to = "stat") |>
@@ -100,9 +124,9 @@ p2 <- ggplot(ppc, aes(value, fill = model)) +
        subtitle = "Each bar counts datasets simulated from the posterior. The orange line is the real data.",
        x = NULL, y = "Simulated datasets") +
   theme_report() + theme(panel.grid.major.x = element_blank(), axis.text.y = element_blank())
-save_figure(p2, "fig2_ppc.png")
+save_figure(p2, "fig3_ppc.png")
 
-# ---- Figure 3: raw vs adjusted rate ratios -----------------------------------
+# ---- Figure 4: raw vs adjusted rate ratios -----------------------------------
 raw <- bind_rows(lapply(c(TX = "TX", ALL = "ALL"), function(s) {
   scope_data <- load_crossings(s)
   mean_crashes <- tapply(scope_data$crashes, scope_data$device, mean)
@@ -133,13 +157,13 @@ p3 <- ggplot(f3, aes(median, scope, colour = type)) +
   scale_colour_manual(values = c("Raw comparison" = col_raw,
                                  "Bayesian model, same exposure" = "#1F5FA8")) +
   coord_cartesian(clip = "off") +
-  labs(title = "Raw data make gates look harmful; adjusted, they cut crashes ~59%",
+  labs(title = "Gates look worse in raw data; adjusted, their crash rate is ~59% lower",
        subtitle = "Crash rate ratio relative to passive crossings (log scale). Lines: 95% credible intervals.",
        x = "Crash rate ratio (below 1 = fewer crashes)", y = NULL) +
   theme_report() + theme(panel.grid.major.y = element_blank())
-save_figure(p3, "fig3_rate_ratios.png", h = 6.4)
+save_figure(p3, "fig4_rate_ratios.png", h = 6.4)
 
-# ---- Figure 4: prior sensitivity -----------------------------------------------
+# ---- Figure 5: prior sensitivity -----------------------------------------------
 f4 <- read_csv("outputs/TX/prior_sensitivity.csv", show_col_types = FALSE) |>
   filter(!grepl("county", quantity)) |>
   mutate(prior = factor(prior, rev(c("Baseline: N(0, 1)", "Wide: N(0, 2.5)", "Tight: N(0, 0.5)",
@@ -161,12 +185,12 @@ p4 <- ggplot(f4, aes(median, prior, colour = base)) +
        subtitle = "Texas model: posterior median and 95% credible interval of each rate ratio.",
        x = "Crash rate ratio relative to passive crossings (log scale)", y = NULL) +
   theme_report() + theme(panel.grid.major.y = element_blank(), panel.spacing.x = unit(3, "lines"))
-save_figure(p4, "fig4_priors.png", h = 5.2)
+save_figure(p4, "fig5_priors.png", h = 5.2)
 
-# ---- Figure 5: county risk multipliers ---------------------------------------
+# ---- Figure 7: county risk multipliers ---------------------------------------
 cm <- read_csv("outputs/ALL/county_risk_multipliers.csv", show_col_types = FALSE,
                col_types = cols(countycode = col_character()))
-top <- cm |> arrange(desc(crossings)) |> slice_head(n = 20)
+top <- cm |> arrange(desc(crossings)) |> slice_head(n = 12)
 f5 <- bind_rows(top, filter(cm, countyname == "HARRIS", statename == "TEXAS")) |>
   distinct(countycode, .keep_all = TRUE) |>
   mutate(label = paste0(tools::toTitleCase(tolower(countyname)), ", ",
@@ -182,10 +206,39 @@ p5 <- ggplot(f5, aes(mult_median, label, colour = harris)) +
   scale_x_log10(breaks = c(0.5, 1, 2, 3, 4)) +
   scale_colour_manual(values = c(`TRUE` = col_hi, `FALSE` = "#5B7FA8"), guide = "none") +
   labs(title = "Harris County (Houston) has the highest risk beyond its traffic",
-       subtitle = "Crash rate relative to the model's prediction, for the 20 counties with the\nmost crossings plus Harris. 1 = as predicted from traffic and design.\nLog scale; lines are 95% credible intervals.",
+       subtitle = "Crash rate relative to the model's prediction, for the 12 counties with the\nmost crossings plus Harris. 1 = as predicted from traffic and design.\nLog scale; lines are 95% credible intervals.",
        x = "Risk multiplier", y = NULL) +
   theme_report(14) + theme(panel.grid.major.y = element_blank(),
                            axis.text.y = element_text(colour = col_ink))
-save_figure(p5, "fig5_counties.png", h = 7)
+save_figure(p5, "fig7_counties.png", h = 6)
 
-cat("Wrote 5 figures to", out, "\n")
+# ---- Figure 8: top-200 membership probability by rank ------------------------
+top200 <- read_csv(file.path(OUTPUT_DIR, "ALL", "upgrade_top200.csv"), show_col_types = FALSE) |>
+  mutate(rank = row_number())   # rows are already ordered by posterior mean benefit
+p8 <- ggplot(top200, aes(rank, p_topK)) +
+  geom_hline(yintercept = 0.9, colour = col_soft, linetype = "dashed") +
+  geom_point(colour = "#1F5FA8", size = 1.8) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
+  labs(title = "The first picks are clear; the edge of the top-200 list is not",
+       subtitle = "Share of posterior draws in which each selected crossing ranks in the top 200.",
+       x = "Rank by posterior mean benefit", y = "Top-200 probability") +
+  theme_report()
+save_figure(p8, "fig8_top200_probability.png", h = 4.4)
+
+# ---- Figure 10: out-of-time test of the rankings (Texas) ---------------------
+holdout <- read_csv(file.path(OUTPUT_DIR, "TX", "robustness_holdout_asof2020.csv"), show_col_types = FALSE) |>
+  select(K, `Bayesian posterior risk` = bayesian, `Most past crashes` = raw_count,
+         `Most exposure` = exposure) |>
+  pivot_longer(-K, names_to = "ranking", values_to = "future") |>
+  mutate(ranking = factor(ranking, c("Bayesian posterior risk", "Most past crashes", "Most exposure")))
+p10 <- ggplot(holdout, aes(K, future, colour = ranking, shape = ranking)) +
+  geom_line(linewidth = 1.1) + geom_point(size = 3.2) +
+  scale_colour_manual(values = c("#1F5FA8", col_hi, col_raw)) +
+  scale_x_continuous(breaks = c(25, 50, 100, 200)) +
+  labs(title = "On future crashes, the Bayesian ranking is competitive with past crashes",
+       subtitle = "Texas: crossings ranked with 2016-2020 data; actual crashes at the picks in 2021-2025.",
+       x = "Number of crossings picked", y = "Crashes, 2021-2025") +
+  theme_report()
+save_figure(p10, "fig10_validation.png", h = 5)
+
+cat("Wrote 8 figures to", out, "\n")

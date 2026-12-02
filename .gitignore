@@ -17,3 +17,7 @@ outputs/*/crossing_risk_ranking.csv
 __pycache__/
 .DS_Store
 ~$*
+
+# Course write-ups (kept local, not published)
+report/
+proposal/

@@ -39,7 +39,7 @@ In the raw data, gated crossings have 2.4 times as many crashes as sign-only cro
 │   ├── 06_county_effects.R     # county risk multipliers (national)
 │   ├── 07_build_texas_snapshots.py  # Texas crossings as they stood in 2015 and 2020
 │   ├── 08_robustness_texas.R   # out-of-time test, gate-effect and Houston checks
-│   └── 09_make_figures.R       # the five report figures
+│   └── 09_make_figures.R       # the report figures (numbered as in the report)
 ├── data/                       # not in the repository; created by script 01 (see data/README.md)
 └── outputs/                    # result tables (CSV) and figures; model fits are not committed
 ```
@@ -102,24 +102,29 @@ You can also run the steps one at a time:
 | County effects | `Rscript scripts/06_county_effects.R` | `outputs/ALL/county_risk_multipliers.csv` | ~2 min |
 | Texas snapshots | `python scripts/07_build_texas_snapshots.py` | `data/processed/tx_asof_2015.csv`, `tx_asof_2020.csv` | <1 min |
 | Robustness | `Rscript scripts/08_robustness_texas.R` | `outputs/TX/robustness_*.csv` | ~25 min |
-| Figures | `Rscript scripts/09_make_figures.R` | `outputs/report_figs/fig1–fig5` | ~1 min |
+| Figures | `Rscript scripts/09_make_figures.R` | `outputs/report_figs/fig*.png` | ~1 min |
 
 The scripts read only relative paths, so the repository works wherever it's cloned. To analyse a different state, change the `TX` filter in `load_crossings()` (`R/utils.R`) and the state in `01_download_data.py`.
 
 ## Where each report result comes from
 
+Figure and table numbers follow the final report. Figures 6 (device-timing example) and 9 (validation timeline) are diagrams drawn in the report itself, not data figures.
+
 | Report item | Produced by | File |
 | --- | --- | --- |
-| Data summary, Section 3 | `02_build_dataset.py` | console log, `data/processed/crossings.csv` |
-| Figure 1 | `09_make_figures.R` | `outputs/report_figs/fig1_exposure.png` |
-| LOO comparison, Section 4.2 | `03_fit_models.R ALL` | `outputs/ALL/loo_compare.csv` |
-| Figure 2 | `03_fit_models.R ALL`, `09_make_figures.R` | `outputs/ALL/ppc_stats.csv`, `fig2_ppc.png` |
-| Rate ratios, Figure 3 | `03_fit_models.R TX` and `ALL` | `outputs/*/device_rate_ratios.csv`, `fig3_rate_ratios.png` |
-| Prior sensitivity, Figure 4 | `04_prior_sensitivity.R` | `outputs/TX/prior_sensitivity.csv`, `fig4_priors.png` |
-| 2015-device table, Section 4.3 | `08_robustness_texas.R` | `outputs/TX/robustness_gate_effect.csv` |
-| Houston, Figure 5 | `06_county_effects.R`, `08_robustness_texas.R` | `outputs/ALL/county_risk_multipliers.csv`, `outputs/TX/robustness_houston.csv` |
-| Upgrade ranking, Section 4.5 | `05_upgrade_priorities.R ALL 200` | `outputs/ALL/upgrade_strategies_K200.csv` |
-| Out-of-time table, Section 4.5 | `08_robustness_texas.R` | `outputs/TX/robustness_holdout_asof2020.csv` |
+| Table 1 (exclusions), Table 2 (device summary) | `02_build_dataset.py` | console log, `data/processed/crossings.csv` |
+| Figure 1: crashes by device within exposure groups | `09_make_figures.R` | `outputs/report_figs/fig1_exposure.png` |
+| Convergence (R-hat, ESS) | `03_fit_models.R ALL` | `outputs/ALL/nb_hier_summary.txt` |
+| Figure 2: posterior estimates vs. observed counts | `03_fit_models.R ALL`, `09_make_figures.R` | `outputs/ALL/crossing_risk_ranking.csv`, `fig2_shrinkage.png` |
+| Figure 3: posterior predictive checks | `03_fit_models.R ALL`, `09_make_figures.R` | `outputs/ALL/ppc_stats.csv`, `fig3_ppc.png` |
+| Table 3: LOO comparison | `03_fit_models.R ALL` | `outputs/ALL/loo_compare.csv` |
+| Figure 4: rate ratios | `03_fit_models.R TX` and `ALL` | `outputs/*/device_rate_ratios.csv`, `fig4_rate_ratios.png` |
+| Figure 5: prior sensitivity | `04_prior_sensitivity.R` | `outputs/TX/prior_sensitivity.csv`, `fig5_priors.png` |
+| Table 4: device timing | `08_robustness_texas.R` | `outputs/TX/robustness_gate_effect.csv` |
+| Figure 7: county risk multipliers | `06_county_effects.R` | `outputs/ALL/county_risk_multipliers.csv`, `fig7_counties.png` |
+| Table 5: Harris County checks | `08_robustness_texas.R` | `outputs/TX/robustness_houston.csv`, `robustness_houston_match_rate.csv` |
+| Upgrade benefit, Figure 8: top-200 probability | `05_upgrade_priorities.R ALL 200`, `09_make_figures.R` | `outputs/ALL/upgrade_strategies_K200.csv`, `upgrade_top200.csv`, `fig8_top200_probability.png` |
+| Figure 10, bootstrap table: Texas temporal validation | `08_robustness_texas.R`, `09_make_figures.R` | `outputs/TX/robustness_holdout_asof2020.csv`, `fig10_validation.png` |
 
 ## Method notes
 
